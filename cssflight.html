@@ -1,0 +1,586 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Legacy of Kain - Bat Flight Objectives</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            background-color: #2d1b2e;
+            color: #8b6f8b;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+        
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+        
+        /* Objective Markers - The CSS Magic! */
+        .objective-marker {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #c9a96e;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(201, 169, 110, 0.3), rgba(201, 169, 110, 0.1));
+            z-index: 50;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+        
+        .objective-marker::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px solid #c9a96e;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: ripple 3s infinite;
+        }
+        
+        .objective-marker::after {
+            content: '✦';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #c9a96e;
+            font-size: 20px;
+            text-shadow: 0 0 10px #c9a96e;
+        }
+        
+        /* Objective Types with Different Styles */
+        .objective-blood {
+            border-color: #cc4444;
+            background: radial-gradient(circle, rgba(204, 68, 68, 0.4), rgba(204, 68, 68, 0.1));
+        }
+        
+        .objective-blood::before {
+            border-color: #cc4444;
+        }
+        
+        .objective-blood::after {
+            content: '🩸';
+            color: #cc4444;
+            text-shadow: 0 0 15px #cc4444;
+        }
+        
+        .objective-soul {
+            border-color: #4488cc;
+            background: radial-gradient(circle, rgba(68, 136, 204, 0.4), rgba(68, 136, 204, 0.1));
+        }
+        
+        .objective-soul::before {
+            border-color: #4488cc;
+        }
+        
+        .objective-soul::after {
+            content: '👻';
+            color: #4488cc;
+            text-shadow: 0 0 15px #4488cc;
+        }
+        
+        .objective-artifact {
+            border-color: #cc8844;
+            background: radial-gradient(circle, rgba(204, 136, 68, 0.4), rgba(204, 136, 68, 0.1));
+        }
+        
+        .objective-artifact::before {
+            border-color: #cc8844;
+        }
+        
+        .objective-artifact::after {
+            content: '🏺';
+            color: #cc8844;
+            text-shadow: 0 0 15px #cc8844;
+        }
+        
+        /* Animation Effects */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        @keyframes collected {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: scale(3) rotate(360deg); opacity: 0; }
+        }
+        
+        .objective-collected {
+            animation: collected 0.8s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        /* Compass Arrow pointing to nearest objective */
+        #compass {
+            position: absolute;
+            top: 100px;
+            right: 50px;
+            width: 80px;
+            height: 80px;
+            border: 2px solid #c9a96e;
+            border-radius: 50%;
+            background: rgba(45, 27, 46, 0.8);
+            z-index: 100;
+        }
+        
+        #compass-arrow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 3px;
+            height: 30px;
+            background: #c9a96e;
+            transform-origin: bottom center;
+            transform: translate(-50%, -100%);
+            transition: transform 0.3s ease;
+        }
+        
+        #compass-arrow::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -3px;
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-bottom: 8px solid #c9a96e;
+        }
+        
+        /* Distance Indicator */
+        .distance-indicator {
+            position: absolute;
+            background: rgba(45, 27, 46, 0.9);
+            color: #c9a96e;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            border: 1px solid #c9a96e;
+        }
+        
+        /* Objective List HUD */
+        #objectives-hud {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(45, 27, 46, 0.9);
+            color: #c9a96e;
+            padding: 15px;
+            border: 2px solid #8b6f8b;
+            border-radius: 10px;
+            min-width: 250px;
+            z-index: 100;
+        }
+        
+        .objective-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .objective-item:hover {
+            background: rgba(139, 111, 139, 0.2);
+        }
+        
+        .objective-item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+        
+        .objective-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        
+        .objective-distance {
+            margin-left: auto;
+            font-size: 10px;
+            color: #8b6f8b;
+        }
+        
+        /* Flight HUD Updates */
+        #flight-hud {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(45, 27, 46, 0.9);
+            color: #8b6f8b;
+            padding: 15px;
+            border: 2px solid #8b6f8b;
+            border-radius: 10px;
+            z-index: 100;
+        }
+        
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            color: #c9a96e;
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+        }
+        
+        /* Control Instructions */
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(45, 27, 46, 0.9);
+            color: #c9a96e;
+            padding: 15px;
+            border: 2px solid #8b6f8b;
+            border-radius: 10px;
+            z-index: 100;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <!-- 3D Scene will be inserted here -->
+    </div>
+    
+    <!-- Flight Controls -->
+    <div id="controls">
+        <strong>BAT FORM CONTROLS</strong><br/>
+        WASD: Fly | Mouse: Look<br/>
+        Space: Ascend | Shift: Dive<br/>
+        Click Objectives to Collect
+    </div>
+    
+    <!-- Objectives HUD -->
+    <div id="objectives-hud">
+        <h3 style="margin-top:0;">BLOOD HUNT OBJECTIVES</h3>
+        <div id="objectives-list"></div>
+        <div style="margin-top:10px; font-size:10px; color:#8b6f8b;">
+            Completed: <span id="completed-count">0</span> / <span id="total-count">0</span>
+        </div>
+    </div>
+    
+    <!-- Compass -->
+    <div id="compass">
+        <div id="compass-arrow"></div>
+    </div>
+    
+    <!-- Flight HUD -->
+    <div id="flight-hud">
+        <div>Altitude: <span id="altitude">0</span>m</div>
+        <div>Speed: <span id="speed">0</span> km/h</div>
+        <div>Nearest Objective: <span id="nearest-objective">None</span></div>
+    </div>
+    
+    <!-- Crosshair -->
+    <div id="crosshair">✦</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // Objectives System
+        const objectives = [
+            { id: 1, type: 'blood', name: 'Ancient Blood Pool', x: 2000, y: 800, z: -1500, completed: false },
+            { id: 2, type: 'soul', name: 'Lost Soul Fragment', x: -1800, y: 1200, z: 800, completed: false },
+            { id: 3, type: 'artifact', name: 'Vampire Relic', x: 1200, y: 600, z: 2000, completed: false },
+            { id: 4, type: 'blood', name: 'Crimson Fountain', x: -800, y: 900, z: -2200, completed: false },
+            { id: 5, type: 'soul', name: 'Spectral Essence', x: 2500, y: 1400, z: 500, completed: false },
+            { id: 6, type: 'artifact', name: 'Dark Crystal', x: -1500, y: 700, z: 1800, completed: false }
+        ];
+        
+        let camera, scene, renderer, container;
+        let objectiveMarkers = [];
+        let completedObjectives = 0;
+        
+        // Initialize everything
+        init();
+        animate();
+        
+        function init() {
+            container = document.getElementById('container');
+            
+            // Basic Three.js setup
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 15000);
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x2d1b2e);
+            scene.fog = new THREE.FogExp2(0x4a3c4a, 0.0015);
+            
+            // Create simple terrain (you can replace with your terrain code)
+            const geometry = new THREE.PlaneGeometry(10000, 10000, 50, 50);
+            geometry.rotateX(-Math.PI / 2);
+            const material = new THREE.MeshBasicMaterial({ color: 0x3d2d3e, wireframe: true });
+            const terrain = new THREE.Mesh(geometry, material);
+            scene.add(terrain);
+            
+            // Set up camera
+            camera.position.set(0, 1000, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Create objectives
+            createObjectives();
+            updateObjectivesList();
+            
+            // Controls
+            setupControls();
+            
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function createObjectives() {
+            objectives.forEach(objective => {
+                // Create 3D marker in scene
+                const markerGeometry = new THREE.SphereGeometry(50, 16, 16);
+                const markerMaterial = new THREE.MeshBasicMaterial({ 
+                    color: getObjectiveColor(objective.type),
+                    transparent: true,
+                    opacity: 0.8
+                });
+                
+                const marker3D = new THREE.Mesh(markerGeometry, markerMaterial);
+                marker3D.position.set(objective.x, objective.y, objective.z);
+                marker3D.userData = { objective: objective };
+                scene.add(marker3D);
+                
+                // Create 2D screen marker
+                const markerDiv = document.createElement('div');
+                markerDiv.className = `objective-marker objective-${objective.type}`;
+                markerDiv.innerHTML = `<div class="distance-indicator">${objective.name}</div>`;
+                markerDiv.onclick = () => collectObjective(objective.id);
+                
+                container.appendChild(markerDiv);
+                
+                objectiveMarkers.push({
+                    objective: objective,
+                    mesh3D: marker3D,
+                    element2D: markerDiv
+                });
+            });
+        }
+        
+        function getObjectiveColor(type) {
+            switch(type) {
+                case 'blood': return 0xcc4444;
+                case 'soul': return 0x4488cc;
+                case 'artifact': return 0xcc8844;
+                default: return 0xc9a96e;
+            }
+        }
+        
+        function updateObjectives() {
+            objectiveMarkers.forEach(marker => {
+                if (marker.objective.completed) {
+                    marker.element2D.style.display = 'none';
+                    marker.mesh3D.visible = false;
+                    return;
+                }
+                
+                // Project 3D position to 2D screen
+                const vector = new THREE.Vector3(
+                    marker.objective.x,
+                    marker.objective.y,
+                    marker.objective.z
+                );
+                
+                vector.project(camera);
+                
+                const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (vector.y * -0.5 + 0.5) * window.innerHeight;
+                
+                // Only show if in front of camera
+                if (vector.z < 1) {
+                    marker.element2D.style.left = x + 'px';
+                    marker.element2D.style.top = y + 'px';
+                    marker.element2D.style.display = 'block';
+                    
+                    // Update distance
+                    const distance = camera.position.distanceTo(
+                        new THREE.Vector3(marker.objective.x, marker.objective.y, marker.objective.z)
+                    );
+                    const distanceText = Math.round(distance) + 'm';
+                    marker.element2D.querySelector('.distance-indicator').textContent = 
+                        marker.objective.name + ' (' + distanceText + ')';
+                } else {
+                    marker.element2D.style.display = 'none';
+                }
+            });
+        }
+        
+        function collectObjective(objectiveId) {
+            const objective = objectives.find(obj => obj.id === objectiveId);
+            if (objective && !objective.completed) {
+                objective.completed = true;
+                completedObjectives++;
+                
+                // Add collection animation
+                const marker = objectiveMarkers.find(m => m.objective.id === objectiveId);
+                if (marker) {
+                    marker.element2D.classList.add('objective-collected');
+                }
+                
+                updateObjectivesList();
+                
+                // Check if all completed
+                if (completedObjectives === objectives.length) {
+                    alert('All objectives completed! The blood hunt is successful!');
+                }
+            }
+        }
+        
+        function updateObjectivesList() {
+            const list = document.getElementById('objectives-list');
+            list.innerHTML = '';
+            
+            objectives.forEach(objective => {
+                const item = document.createElement('div');
+                item.className = `objective-item ${objective.completed ? 'completed' : ''}`;
+                
+                const distance = camera.position.distanceTo(
+                    new THREE.Vector3(objective.x, objective.y, objective.z)
+                );
+                
+                item.innerHTML = `
+                    <span class="objective-icon">${getObjectiveIcon(objective.type)}</span>
+                    <span>${objective.name}</span>
+                    <span class="objective-distance">${Math.round(distance)}m</span>
+                `;
+                
+                list.appendChild(item);
+            });
+            
+            document.getElementById('completed-count').textContent = completedObjectives;
+            document.getElementById('total-count').textContent = objectives.length;
+        }
+        
+        function getObjectiveIcon(type) {
+            switch(type) {
+                case 'blood': return '🩸';
+                case 'soul': return '👻';
+                case 'artifact': return '🏺';
+                default: return '✦';
+            }
+        }
+        
+        function updateCompass() {
+            // Find nearest uncompleted objective
+            let nearestObjective = null;
+            let nearestDistance = Infinity;
+            
+            objectives.forEach(objective => {
+                if (!objective.completed) {
+                    const distance = camera.position.distanceTo(
+                        new THREE.Vector3(objective.x, objective.y, objective.z)
+                    );
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearestObjective = objective;
+                    }
+                }
+            });
+            
+            if (nearestObjective) {
+                // Calculate angle to objective
+                const objectivePos = new THREE.Vector3(nearestObjective.x, nearestObjective.y, nearestObjective.z);
+                const direction = new THREE.Vector3().subVectors(objectivePos, camera.position).normalize();
+                
+                const cameraDirection = new THREE.Vector3(0, 0, -1);
+                cameraDirection.applyQuaternion(camera.quaternion);
+                
+                const angle = Math.atan2(
+                    direction.x * cameraDirection.z - direction.z * cameraDirection.x,
+                    direction.x * cameraDirection.x + direction.z * cameraDirection.z
+                );
+                
+                document.getElementById('compass-arrow').style.transform = 
+                    `translate(-50%, -100%) rotate(${angle}rad)`;
+                
+                document.getElementById('nearest-objective').textContent = nearestObjective.name;
+            } else {
+                document.getElementById('nearest-objective').textContent = 'All Complete!';
+            }
+        }
+        
+        // Basic flight controls (simplified)
+        const keys = {};
+        
+        function setupControls() {
+            document.addEventListener('keydown', (e) => keys[e.code] = true);
+            document.addEventListener('keyup', (e) => keys[e.code] = false);
+            
+            document.addEventListener('mousemove', (event) => {
+                if (document.pointerLockElement === container) {
+                    const sensitivity = 0.002;
+                    camera.rotation.y -= event.movementX * sensitivity;
+                    camera.rotation.x -= event.movementY * sensitivity;
+                    camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x));
+                }
+            });
+            
+            container.addEventListener('click', () => {
+                container.requestPointerLock();
+            });
+        }
+        
+        function updateMovement() {
+            const speed = 200;
+            const direction = new THREE.Vector3();
+            
+            if (keys['KeyW']) direction.z -= 1;
+            if (keys['KeyS']) direction.z += 1;
+            if (keys['KeyA']) direction.x -= 1;
+            if (keys['KeyD']) direction.x += 1;
+            if (keys['Space']) direction.y += 1;
+            if (keys['ShiftLeft'] || keys['ShiftRight']) direction.y -= 1;
+            
+            direction.normalize().multiplyScalar(speed * 0.016); // ~60fps
+            direction.applyQuaternion(camera.quaternion);
+            camera.position.add(direction);
+            
+            // Update HUD
+            document.getElementById('altitude').textContent = Math.round(camera.position.y);
+            document.getElementById('speed').textContent = Math.round(direction.length() * 60 * 3.6);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            updateMovement();
+            updateObjectives();
+            updateCompass();
+            updateObjectivesList();
+            
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
